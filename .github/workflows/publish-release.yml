@@ -4,6 +4,10 @@ on:
   push:
     tags:
       - '*'
+
+permissions:
+  contents: read
+
 env:
   RELEASE_SIGNING_ENABLED: true
 
@@ -15,18 +19,33 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
 
-      - name: Install JDK
-        uses: actions/setup-java@v5
+      - name: Install library JDK 21
+        id: java21
+        uses: actions/setup-java@v6.3.0
         with:
           distribution: zulu
           java-version: '21'
+
+      - name: Install Gradle JDK 25
+        uses: actions/setup-java@v6.3.0
+        with:
+          distribution: zulu
+          java-version: '25'
           cache: gradle
 
       - name: Release to Maven Central
-        run: ./gradlew publishToMavenCentral -PVERSION_NAME="${GITHUB_REF_NAME}" --no-configuration-cache
+        run: >-
+          ./gradlew publishToMavenCentral -PVERSION_NAME="${GITHUB_REF_NAME}" --no-configuration-cache
+          --warning-mode all --no-daemon --max-workers=2
+          -Dorg.gradle.jvmargs="-Xmx1536m -Dfile.encoding=UTF-8"
+          -Pkotlin.daemon.jvmargs=-Xmx768m
+          "-Dorg.gradle.java.installations.paths=${JAVA_HOME_21},${JAVA_HOME}"
         env:
+          JAVA_HOME_21: ${{ steps.java21.outputs.path }}
           ORG_GRADLE_PROJECT_mavenCentralUsername: ${{ secrets.MAVEN_CENTRAL_USERNAME }}
           ORG_GRADLE_PROJECT_mavenCentralPassword: ${{ secrets.MAVEN_CENTRAL_PASSWORD }}
           ORG_GRADLE_PROJECT_signingInMemoryKey: ${{ secrets.SIGNING_PRIVATE_KEY }}

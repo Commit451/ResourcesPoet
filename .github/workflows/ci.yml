@@ -2,20 +2,42 @@ name: Build
 
 on: [ push, pull_request ]
 
+permissions:
+  contents: read
+
 jobs:
   build:
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
 
-      - name: Configure JDK
-        uses: actions/setup-java@v5
+      - name: Validate Gradle wrapper
+        uses: gradle/actions/wrapper-validation@v6.4.1
+
+      - name: Configure library JDK 21
+        id: java21
+        uses: actions/setup-java@v6.3.0
         with:
           distribution: zulu
           java-version: '21'
-          cache: gradle
 
-      - name: Test
-        run: ./gradlew build
+      - name: Configure Gradle JDK 25
+        uses: actions/setup-java@v6.3.0
+        with:
+          distribution: zulu
+          java-version: '25'
+          cache: gradle
+          cache-read-only: ${{ github.event_name == 'pull_request' }}
+
+      - name: Build and test
+        env:
+          JAVA_HOME_21: ${{ steps.java21.outputs.path }}
+        run: >-
+          ./gradlew clean build --warning-mode all --no-daemon --max-workers=2
+          -Dorg.gradle.jvmargs="-Xmx1536m -Dfile.encoding=UTF-8"
+          -Pkotlin.daemon.jvmargs=-Xmx768m
+          "-Dorg.gradle.java.installations.paths=${JAVA_HOME_21},${JAVA_HOME}"

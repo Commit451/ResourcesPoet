@@ -1,7 +1,7 @@
 [versions]
-kotlin = "2.4.10"
+kotlin = "2.5.0"
 junit = "4.13.2"
-vanniktechPublish = "0.36.0"
+vanniktechPublish = "0.37.0"
 
 [libraries]
 junit = { module = "junit:junit", version.ref = "junit" }

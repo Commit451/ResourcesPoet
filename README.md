@@ -6,7 +6,7 @@ Kotlin API for generating Android XML Resources
 
 ## Gradle
 
-```groovy
+```kotlin
 dependencies {
     implementation("com.commit451:resourcespoet:latest.release.here")
 }
